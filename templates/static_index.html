@@ -165,10 +165,11 @@
 
         <div class="example">
             <h4>How to use:</h4>
-            <p style="margin:0 0 8px 0;">Paste your bulleted timesheet from Microsoft Word. Format:</p>
+            <p style="margin:0 0 8px 0;">Paste your bulleted timesheet from Microsoft Word. Use either time ranges or a terminal submitted total:</p>
             <pre>•&#9;Monday
 o&#9;task1 9:15-9:30, 10-12:15
 o&#9;task2 9:30-10
+o&#9;Recovered submitted work - 8.75 hrs
 •&#9;Tuesday
 o&#9;task1 9-9:30, 10:30-12:15
 o&#9;task2 9:30-10:30</pre>
@@ -220,6 +221,8 @@ o&#9;task2 9:30-10:30</pre>
             '[\\s,;]*(?<![\\w:.\\-])(' + TIME_RANGE_SRC + '(?:' + RANGE_SEP_SRC + TIME_RANGE_SRC + ')*)[\\s,;.]*$'
         );
         const DURATION_PATTERN = /(\b\d{1,2})(:\d{1,2})?-(\d{1,2})(:\d{1,2})?\b/g;
+        // A terminal submitted total such as "- 8.75 hrs"; it wins over any ranges.
+        const SUBMITTED_HOURS_PATTERN = /\s[-\u2013\u2014]\s*(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)\s*$/i;
 
         // Split a task line into its title and its time-range text. Only the
         // trailing range list and its separators are removed, so commas and
@@ -271,7 +274,9 @@ o&#9;task2 9:30-10:30</pre>
                     let day = line.replace(/^\s*•\s*(\w+day)/, '$1');
                     dayTasks.push(day);
                 } else {
-                    let task = splitTaskLine(line).title.replace(/^\s*o\s*/, '\t• ');
+                    const submitted = line.match(SUBMITTED_HOURS_PATTERN);
+                    const source = submitted ? line.slice(0, submitted.index) : line;
+                    let task = splitTaskLine(source).title.replace(/^\s*o\s*/, '\t• ');
                     dayTasks.push(task);
                 }
             }
@@ -302,6 +307,15 @@ o&#9;task2 9:30-10:30</pre>
                     output.push('');
                     dayTasks.push(day);
                 } else {
+                    const submitted = line.match(SUBMITTED_HOURS_PATTERN);
+                    if (submitted) {
+                        const hours = parseFloat(submitted[1]);
+                        let task = splitTaskLine(line.slice(0, submitted.index)).title.trim();
+                        task = task.replace(/^\s*o\s*/, '• ');
+                        dayTasks.push(`${task} ${hours.toFixed(2)}\n`);
+                        dayTotalDuration += hours;
+                        continue;
+                    }
                     const parts = splitTaskLine(line);
                     let totalDuration = 0;
                     let matches = [...parts.ranges.matchAll(DURATION_PATTERN)];
@@ -332,6 +346,7 @@ o&#9;task2 9:30-10:30</pre>
         const SAMPLE_TIMESHEET = `\u2022\tMonday
 o\tStandup 8:30-8:45
 o\tCode review 8:45-10
+o\tRecovered submitted work - 8.75 hrs
 o\tFeature work 10-12, 1-3
 o\tTeam meeting 3-4
 \u2022\tTuesday
