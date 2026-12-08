@@ -1,6 +1,6 @@
 import re
 
-from duration_parser import parse_duration
+from duration_parser import parse_duration, split_task_line  # noqa: F401 (re-exported)
 
 
 def replace_with_duration(text):
