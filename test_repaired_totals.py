@@ -55,6 +55,15 @@ def test_shared_source_totals_are_identified_conservatively():
     assert not task_duration.is_shared_submitted_total(
         "QA Task 12345 and Bug 23456 9-10", "12345"
     )
+    assert task_duration.is_shared_submitted_total(
+        "QA Task #12345 and #23456 - 4.50 hours", "12345"
+    )
+    assert task_duration.is_shared_submitted_total(
+        "QA Task 999 and Bug 1000 - 4 hrs", "1000"
+    )
+    assert not task_duration.is_shared_submitted_total(
+        "QA Task 12345 for 2 builds - 4 hrs", "12345"
+    )
 
 
 def test_main_reports_strict_and_shared_override(tmp_path, monkeypatch, capsys):

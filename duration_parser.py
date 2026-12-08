@@ -17,7 +17,8 @@ SUBMITTED_HOURS_PATTERN = re.compile(
     re.IGNORECASE,
 )
 WORK_ITEM_REFERENCE_PATTERN = re.compile(
-    r"\b(?:QA\s+)?(?:Task|Bug|Defect|User\s+Story|Pull\s+Request|PR)\s*#?\s*(\d{4,})\b",
+    r"\b(?:QA\s+)?(?:Task|Bug|Defect|User\s+Story|Pull\s+Request|PR)\s*#?\s*(\d+)\b"
+    r"|(?<![\w#])#(\d+)\b",
     re.IGNORECASE,
 )
 
@@ -70,4 +71,5 @@ def parse_duration(text: str) -> Optional[ParsedDuration]:
 
 
 def referenced_work_item_ids(text: str) -> Tuple[str, ...]:
-    return tuple(dict.fromkeys(WORK_ITEM_REFERENCE_PATTERN.findall(text)))
+    ids = (labeled or unlabeled for labeled, unlabeled in WORK_ITEM_REFERENCE_PATTERN.findall(text))
+    return tuple(dict.fromkeys(ids))
